@@ -6,52 +6,49 @@
         xmlns:local="clr-namespace:UP_MM"
         mc:Ignorable="d"
         Title="MainWindow" Height="450" Width="800">
-    <Grid>
-        <DockPanel>
-            <Menu DockPanel.Dock="Top">
-                <MenuItem Header="Файл">
-                    <MenuItem Header="Загрузить из Excel..." Click="Import_Click"/>
-                    <MenuItem Header="Выгрузить в Excel..." Click="Export_Click"/>
-                </MenuItem>
-                <MenuItem Header="Данные">
-                    <MenuItem Header="Заполнить вариантом 25" Click="Sample_Click"/>
-                    <MenuItem Header="Очистить данные" Click="Clear_Click"/>
-                </MenuItem>
-            </Menu>
-
-            <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto">
-                <StackPanel Margin="12">
-
-                    <StackPanel Orientation="Horizontal" Margin="0,0,0,8">
-                        <TextBlock Text="Поставщиков (m):" VerticalAlignment="Center"/>
-                        <TextBox x:Name="TbM" Width="40" Margin="6,0,16,0" Text="3"/>
-                        <TextBlock Text="Потребителей (n):" VerticalAlignment="Center"/>
-                        <TextBox x:Name="TbN" Width="40" Margin="6,0,16,0" Text="5"/>
-                        <Button Content="Создать таблицу" Padding="10,3" Click="CreateTable_Click"/>
+    <ScrollViewer VerticalScrollBarVisibility="Auto">
+        <StackPanel Margin="18">
+            <StackPanel>
+                <TextBlock Text="Параметры" FontSize="17" />
+                <StackPanel VerticalAlignment="Center" Margin="0 5">
+                    <StackPanel Orientation="Horizontal" Margin="0 5">
+                        <TextBlock Text="Количество переменных:" VerticalAlignment="Center" Margin="0 0 10 0" />
+                        <TextBox x:Name="VariablesCountBox" Text="2" Width="65" />
                     </StackPanel>
-
-                    <GroupBox Header="Исходные данные (тарифы, запасы, потребности)" Padding="8">
-                        <UniformGrid x:Name="InputGrid" HorizontalAlignment="Left"/>
-                    </GroupBox>
-
-                    <StackPanel Orientation="Horizontal" Margin="0,10">
-                        <Button Content="Метод северо-западного угла" Padding="12,5" Margin="0,0,10,0"
-                        Click="NorthWest_Click"/>
-                        <Button Content="Метод минимальных элементов" Padding="12,5" Margin="0,0,10,0"
-                        Click="MinCost_Click"/>
-                        <Button Content="Очистить" Padding="12,5" Click="Clear_Click"/>
+                    <StackPanel Orientation="Horizontal" Margin="0 5">
+                        <TextBlock Text="Количество ограничений:" VerticalAlignment="Center" Margin="0 0 10 0" />
+                        <TextBox x:Name="ConstraintsCountBox" Text="3" Width="65" />
                     </StackPanel>
-
-                    <GroupBox Header="Опорный план перевозок" Padding="8">
-                        <StackPanel>
-                            <UniformGrid x:Name="ResultGrid" HorizontalAlignment="Left"/>
-                            <TextBlock x:Name="TotalText" Margin="0,10,0,0" TextWrapping="Wrap"
-                               FontSize="14" FontWeight="SemiBold"/>
-                        </StackPanel>
-                    </GroupBox>
-
+                    <StackPanel Orientation="Horizontal" Margin="0 5">
+                        <Button x:Name="GenerateBtn" Content="Создать таблицу" Click="Generate_Click" Margin="0 0 10 0"/>
+                        <Button x:Name="LoadExcelBtn" Content="Загрузить из Excel" Click="LoadExcel_Click" Margin="0 0 10 0"/>
+                        <Button x:Name="ExportExcelBtn" Content="Выгрузить в Excel" Click="ExportExcel_Click" Margin="0 0 10 0"/>
+                        <Button x:Name="ClearBtn" Content="Очистить" Click="Clear_Click"/>
+                    </StackPanel>
                 </StackPanel>
-            </ScrollViewer>
-        </DockPanel>
-    </Grid>
+            </StackPanel>
+
+            <StackPanel Margin="0 5">
+                <TextBlock Text="Целевая функция" FontSize="17" />
+                <TextBlock Text="Введите коэффициенты прибыли: F = c₁x₁ + c₂x₂ + …" Margin="0 5 0 10" />
+                <WrapPanel x:Name="ObjectivePanel"/>
+            </StackPanel>
+
+
+            <StackPanel>
+                <TextBlock Text="Система ограничений" FontSize="17"/>
+                <TextBlock Text="Формат ограничений: a₁x₁ + a₂x₂ + … ≤ b; все переменные неотрицательные." Margin="0 5 0 10" />
+                <StackPanel x:Name="ConstraintsPanel" />
+            </StackPanel>
+
+            <Button x:Name="SolveBtn" Content="Решить" Click="Solve_Click" FontSize="15" HorizontalAlignment="Left" Padding="22,11" />
+
+            <StackPanel Margin="0 5">
+                <TextBlock Text="Результат" FontSize="17"/>
+                <TextBlock x:Name="ResultText" TextWrapping="Wrap" Margin="0,8,0,10" FontSize="14" />
+                <StackPanel x:Name="IterationsPanel" />
+            </StackPanel>
+
+        </StackPanel>
+    </ScrollViewer>
 </Window>

@@ -6,122 +6,81 @@ using System.Threading.Tasks;
 
 namespace UP_MM
 {
-    public class TransportResult
-    {
-        public int[,] Plan;          // план перевозок x[i,j]
-        public int[,] Costs;         // тарифы (с учётом фиктивной строки/столбца)
-        public int[] Supply;         // запасы
-        public int[] Demand;         // потребности
-        public int TotalCost;        // суммарные затраты
-        public bool AddedDummyRow;   // добавили фиктивного поставщика
-        public bool AddedDummyCol;   // добавили фиктивного потребителя
-    }
+    public sealed record IterationSnapshot(int Number, double[,] Table, string[] Basis);
+    public sealed record SimplexResult(double[] Solution, double Objective, List<IterationSnapshot> Iterations);
 
-    public static class TransportSolver
+    public static class SimplexSolver
     {
-        // 1. Приведение задачи к закрытому виду 
-        // Если сумма запасов != сумме потребностей, добавляем фиктивную
-        // строку или столбец с нулевыми тарифами.
-        private static TransportResult Balance(int[,] costs, int[] supply, int[] demand)
+        private const double Eps = 1e-9;
+
+        // Максимизация c*x при A*x <= b, x >= 0 и b >= 0.
+        public static SimplexResult Solve(double[] c, double[,] a, double[] b)
         {
-            int m = supply.Length, n = demand.Length;
-            int sumA = 0, sumB = 0;
-            foreach (int a in supply) sumA += a;
-            foreach (int b in demand) sumB += b;
-
-            var r = new TransportResult();
-            int m2 = m + (sumB > sumA ? 1 : 0);   // нужна фиктивная строка
-            int n2 = n + (sumA > sumB ? 1 : 0);   // нужен фиктивный столбец
-            r.AddedDummyRow = m2 > m;
-            r.AddedDummyCol = n2 > n;
-
-            r.Costs = new int[m2, n2];            // новые клетки по умолчанию = 0
-            r.Supply = new int[m2];
-            r.Demand = new int[n2];
+            int m = b.Length, n = c.Length, total = n + m;
+            if (a.GetLength(0) != m || a.GetLength(1) != n) throw new ArgumentException("Размеры матрицы коэффициентов не совпадают.");
+            if (m == 0 || n == 0) throw new ArgumentException("Задача должна содержать переменные и ограничения.");
+            var t = new double[m + 1, total + 1];
+            var basis = new string[m];
             for (int i = 0; i < m; i++)
             {
-                r.Supply[i] = supply[i];
-                for (int j = 0; j < n; j++) r.Costs[i, j] = costs[i, j];
+                if (b[i] < -Eps) throw new InvalidOperationException("Правая часть ограничения должна быть неотрицательной.");
+                for (int j = 0; j < n; j++) t[i, j] = a[i, j];
+                t[i, n + i] = 1;
+                t[i, total] = Math.Max(0, b[i]);
+                basis[i] = $"s{i + 1}";
             }
-            for (int j = 0; j < n; j++) r.Demand[j] = demand[j];
+            for (int j = 0; j < n; j++) t[m, j] = -c[j];
 
-            if (r.AddedDummyRow) r.Supply[m2 - 1] = sumB - sumA;
-            if (r.AddedDummyCol) r.Demand[n2 - 1] = sumA - sumB;
-
-            r.Plan = new int[m2, n2];
-            return r;
-        }
-
-        private static void CountTotal(TransportResult r)
-        {
-            r.TotalCost = 0;
-            for (int i = 0; i < r.Plan.GetLength(0); i++)
-                for (int j = 0; j < r.Plan.GetLength(1); j++)
-                    r.TotalCost += r.Plan[i, j] * r.Costs[i, j];
-        }
-
-        // 2. Метод северо-западного угла 
-        public static TransportResult NorthWest(int[,] costs, int[] supply, int[] demand)
-        {
-            var r = Balance(costs, supply, demand);
-            int m = r.Supply.Length, n = r.Demand.Length;
-
-            // рабочие копии: остатки запасов и потребностей
-            int[] a = (int[])r.Supply.Clone();
-            int[] b = (int[])r.Demand.Clone();
-
-            int i = 0, j = 0;                      // начинаем с клетки (A1;B1)
-            while (i < m && j < n)
+            var snapshots = new List<IterationSnapshot>();
+            SaveSnapshot();
+            int maxIterations = 10000;
+            for (int iteration = 1; iteration <= maxIterations; iteration++)
             {
-                int q = Math.Min(a[i], b[j]);      // сколько можно перевезти
-                r.Plan[i, j] = q;
-                a[i] -= q;
-                b[j] -= q;
+                int entering = -1;
+                for (int j = 0; j < total; j++)
+                    if (t[m, j] < -Eps) { entering = j; break; }
+                if (entering < 0)
+                {
+                    var x = new double[n];
+                    for (int i = 0; i < m; i++)
+                        if (basis[i].StartsWith("x") && int.TryParse(basis[i].Substring(1), out int idx) && idx >= 1 && idx <= n)
+                            x[idx - 1] = Clean(t[i, total]);
+                    return new SimplexResult(x, Clean(t[m, total]), snapshots);
+                }
 
-                if (a[i] == 0) i++;                // поставщик исчерпан -> вниз
-                else j++;                          // потребитель удовлетворён -> вправо
-            }
-
-            CountTotal(r);
-            return r;
-        }
-
-        // 3. Метод минимальных элементов (наименьшей стоимости) 
-        public static TransportResult MinCost(int[,] costs, int[] supply, int[] demand)
-        {
-            var r = Balance(costs, supply, demand);
-            int m = r.Supply.Length, n = r.Demand.Length;
-
-            int[] a = (int[])r.Supply.Clone();
-            int[] b = (int[])r.Demand.Clone();
-
-            while (true)
-            {
-                // ищем клетку с минимальным тарифом среди "живых" строк и столбцов
-                int bi = -1, bj = -1;
+                int leaving = -1;
+                double minRatio = double.PositiveInfinity;
                 for (int i = 0; i < m; i++)
                 {
-                    if (a[i] == 0) continue;       // строка закрыта
-                    for (int j = 0; j < n; j++)
-                    {
-                        if (b[j] == 0) continue;   // столбец закрыт
-                        if (bi == -1 || r.Costs[i, j] < r.Costs[bi, bj])
-                        {
-                            bi = i;
-                            bj = j;
-                        }
-                    }
+                    if (t[i, entering] <= Eps) continue;
+                    double ratio = t[i, total] / t[i, entering];
+                    if (ratio < minRatio - Eps) { minRatio = ratio; leaving = i; }
                 }
-                if (bi == -1) break;               // нечего распределять -> конец
+                if (leaving < 0) throw new InvalidOperationException("Целевая функция не ограничена сверху: оптимального конечного решения нет.");
 
-                int q = Math.Min(a[bi], b[bj]);
-                r.Plan[bi, bj] = q;
-                a[bi] -= q;
-                b[bj] -= q;
+                double pivot = t[leaving, entering];
+                for (int j = 0; j <= total; j++) t[leaving, j] /= pivot;
+                for (int i = 0; i <= m; i++)
+                {
+                    if (i == leaving) continue;
+                    double factor = t[i, entering];
+                    if (Math.Abs(factor) < Eps) continue;
+                    for (int j = 0; j <= total; j++) t[i, j] -= factor * t[leaving, j];
+                }
+                basis[leaving] = entering < n ? $"x{entering + 1}" : $"s{entering - n + 1}";
+                SaveSnapshot();
             }
+            throw new InvalidOperationException("Превышено допустимое число итераций. Возможно, задача вырождена.");
 
-            CountTotal(r);
-            return r;
+            void SaveSnapshot()
+            {
+                var copy = (double[,])t.Clone();
+                for (int i = 0; i < copy.GetLength(0); i++)
+                    for (int j = 0; j < copy.GetLength(1); j++) if (Math.Abs(copy[i, j]) < Eps) copy[i, j] = 0;
+                snapshots.Add(new IterationSnapshot(snapshots.Count + 1, copy, (string[])basis.Clone()));
+            }
         }
+
+        private static double Clean(double x) => Math.Abs(x) < 1e-8 ? 0 : x;
     }
 }
