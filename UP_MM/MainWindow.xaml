@@ -14,7 +14,7 @@
                     <MenuItem Header="Выгрузить в Excel..." Click="Export_Click"/>
                 </MenuItem>
                 <MenuItem Header="Данные">
-                    <MenuItem Header="Заполнить вариантом 25" Click="Sample_Click"/>
+                    <MenuItem Header="Заполнить вариантом 22" Click="Sample_Click"/>
                     <MenuItem Header="Очистить данные" Click="Clear_Click"/>
                 </MenuItem>
             </Menu>

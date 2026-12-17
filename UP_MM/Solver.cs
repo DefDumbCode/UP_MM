@@ -13,8 +13,8 @@ namespace UP_MM
         public int[] Supply;         // запасы
         public int[] Demand;         // потребности
         public int TotalCost;        // суммарные затраты
-        public bool AddedDummyRow;   // добавили фиктивного поставщика
-        public bool AddedDummyCol;   // добавили фиктивного потребителя
+        public bool AddedFictionRow;   // добавили фиктивного поставщика
+        public bool AddedFictionCol;   // добавили фиктивного потребителя
     }
 
     public static class TransportSolver
@@ -32,8 +32,8 @@ namespace UP_MM
             var r = new TransportResult();
             int m2 = m + (sumB > sumA ? 1 : 0);   // нужна фиктивная строка
             int n2 = n + (sumA > sumB ? 1 : 0);   // нужен фиктивный столбец
-            r.AddedDummyRow = m2 > m;
-            r.AddedDummyCol = n2 > n;
+            r.AddedFictionRow = m2 > m;
+            r.AddedFictionCol = n2 > n;
 
             r.Costs = new int[m2, n2];            // новые клетки по умолчанию = 0
             r.Supply = new int[m2];
@@ -45,8 +45,8 @@ namespace UP_MM
             }
             for (int j = 0; j < n; j++) r.Demand[j] = demand[j];
 
-            if (r.AddedDummyRow) r.Supply[m2 - 1] = sumB - sumA;
-            if (r.AddedDummyCol) r.Demand[n2 - 1] = sumA - sumB;
+            if (r.AddedFictionRow) r.Supply[m2 - 1] = sumB - sumA;
+            if (r.AddedFictionCol) r.Demand[n2 - 1] = sumA - sumB;
 
             r.Plan = new int[m2, n2];
             return r;

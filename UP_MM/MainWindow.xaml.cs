@@ -169,12 +169,12 @@ namespace UP_MM
 
             ResultGrid.Children.Add(Label(""));
             for (int j = 0; j < n; j++)
-                ResultGrid.Children.Add(Label(r.AddedDummyCol && j == n - 1 ? "B фикт." : "B" + (j + 1)));
+                ResultGrid.Children.Add(Label(r.AddedFictionCol && j == n - 1 ? "B фикт." : "B" + (j + 1)));
 
             var parts = new List<string>();
             for (int i = 0; i < m; i++)
             {
-                ResultGrid.Children.Add(Label(r.AddedDummyRow && i == m - 1 ? "A фикт." : "A" + (i + 1)));
+                ResultGrid.Children.Add(Label(r.AddedFictionRow && i == m - 1 ? "A фикт." : "A" + (i + 1)));
                 for (int j = 0; j < n; j++)
                 {
                     int x = r.Plan[i, j];
@@ -277,11 +277,11 @@ namespace UP_MM
         {
             int[,] costs =
             {
-                { 22, 14, 16, 28, 30 },
-                { 19, 17, 26, 36, 36 },
-                { 37, 30, 31, 39, 41 }
+                { 4, 8, 13, 2, 7},
+                { 9, 4, 11, 9, 17 },
+                { 3, 16, 10, 1, 4 }
             };
-            FillBoxes(costs, new[] { 350, 200, 300 }, new[] { 170, 140, 200, 195, 145 });
+            FillBoxes(costs, new[] { 300, 250, 200 }, new[] { 210, 150, 120, 135, 135 });
             ClearResult();
         }
 
