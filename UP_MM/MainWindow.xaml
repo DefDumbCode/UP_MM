@@ -1,0 +1,57 @@
+﻿<Window x:Class="UP_MM.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+        xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+        xmlns:local="clr-namespace:UP_MM"
+        mc:Ignorable="d"
+        Title="MainWindow" Height="450" Width="800">
+    <Grid>
+        <DockPanel>
+            <Menu DockPanel.Dock="Top">
+                <MenuItem Header="Файл">
+                    <MenuItem Header="Загрузить из Excel..." Click="Import_Click"/>
+                    <MenuItem Header="Выгрузить в Excel..." Click="Export_Click"/>
+                </MenuItem>
+                <MenuItem Header="Данные">
+                    <MenuItem Header="Заполнить вариантом 25" Click="Sample_Click"/>
+                    <MenuItem Header="Очистить данные" Click="Clear_Click"/>
+                </MenuItem>
+            </Menu>
+
+            <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto">
+                <StackPanel Margin="12">
+
+                    <StackPanel Orientation="Horizontal" Margin="0,0,0,8">
+                        <TextBlock Text="Поставщиков (m):" VerticalAlignment="Center"/>
+                        <TextBox x:Name="TbM" Width="40" Margin="6,0,16,0" Text="3"/>
+                        <TextBlock Text="Потребителей (n):" VerticalAlignment="Center"/>
+                        <TextBox x:Name="TbN" Width="40" Margin="6,0,16,0" Text="5"/>
+                        <Button Content="Создать таблицу" Padding="10,3" Click="CreateTable_Click"/>
+                    </StackPanel>
+
+                    <GroupBox Header="Исходные данные (тарифы, запасы, потребности)" Padding="8">
+                        <UniformGrid x:Name="InputGrid" HorizontalAlignment="Left"/>
+                    </GroupBox>
+
+                    <StackPanel Orientation="Horizontal" Margin="0,10">
+                        <Button Content="Метод северо-западного угла" Padding="12,5" Margin="0,0,10,0"
+                        Click="NorthWest_Click"/>
+                        <Button Content="Метод минимальных элементов" Padding="12,5" Margin="0,0,10,0"
+                        Click="MinCost_Click"/>
+                        <Button Content="Очистить" Padding="12,5" Click="Clear_Click"/>
+                    </StackPanel>
+
+                    <GroupBox Header="Опорный план перевозок" Padding="8">
+                        <StackPanel>
+                            <UniformGrid x:Name="ResultGrid" HorizontalAlignment="Left"/>
+                            <TextBlock x:Name="TotalText" Margin="0,10,0,0" TextWrapping="Wrap"
+                               FontSize="14" FontWeight="SemiBold"/>
+                        </StackPanel>
+                    </GroupBox>
+
+                </StackPanel>
+            </ScrollViewer>
+        </DockPanel>
+    </Grid>
+</Window>
